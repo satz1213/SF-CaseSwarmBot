@@ -1,6 +1,3 @@
-/**
- * App-only Graph helpers for listing chat messages (stateless history proxy).
- */
 const https = require('https');
 
 let cachedToken = null;
@@ -122,7 +119,6 @@ async function listChatMessages(chatId, top = 50) {
     }
     const parsed = JSON.parse(res.body);
     const values = Array.isArray(parsed.value) ? parsed.value : [];
-    // Graph returns newest first; UI wants chronological ascending.
     return values
         .map(mapGraphMessage)
         .filter((m) => m.id && m.body)

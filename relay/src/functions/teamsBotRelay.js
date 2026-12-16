@@ -1,30 +1,3 @@
-/**
- * Relay between Bot Framework and TeamsBotMessagingResource.
- *
- * Why this exists: Salesforce's REST dispatcher intercepts any standard
- * "Authorization" header on a /services/apexrest/ request and tries to
- * validate it as a Salesforce session token - so a foreign token there (Bot
- * Framework's JWT) gets a platform-level 401 before Apex ever runs. Rather
- * than fight that, this relay authenticates to Salesforce itself (OAuth 2.0
- * Client Credentials against a Connected App - see README.md 6g) and puts
- * *that* token in Authorization, where Salesforce expects it. Bot Framework's
- * JWT still travels in a separate header (X-Bot-Framework-Authorization) -
- * that's what TeamsBotJwtValidator actually checks; the Salesforce session
- * only proves this relay is a legitimate integration, not who's really on
- * the other end of any given call.
- *
- * Authenticating this way runs Apex as a real internal Salesforce user
- * instead of an anonymous Site Guest User, which sidesteps "Secure guest
- * user record access" - Salesforce's hard restriction on Case visibility for
- * Guest Users that held even from enqueued async Apex a guest context ran.
- *
- * Card install / Adaptive Card invoke still forward to Apex. Plain chat
- * "message" activities are acknowledged here and fan out to Azure SignalR
- * (Option D) so the LWC can render live without Graph polling or per-message
- * Salesforce Daily REST API hits.
- *
- * Node.js v4 programming model (Azure Functions).
- */
 const { app } = require('@azure/functions');
 const https = require('https');
 const { signalROutput, mapActivityToMessageDto, newMessageToGroup } = require('../signalrHub');
@@ -53,10 +26,8 @@ app.http('teamsBotRelay', {
             activity = JSON.parse(body || '{}');
             activityType = activity.type || null;
         } catch (e) {
-            // Forward unparseable bodies to Salesforce for its own 400 handling.
         }
 
-        // Live chat messages: push to SignalR group (chatId), never call Salesforce.
         if (activityType === 'message') {
             try {
                 const dto = mapActivityToMessageDto(activity);
@@ -67,8 +38,6 @@ app.http('teamsBotRelay', {
                         activity && activity.conversation && activity.conversation.id
                     );
                 } else if (dto.direction === 'Outbound') {
-                    // chatSend already SignalR-echoed agent outbound; bot activity round-trip
-                    // would push again under a different id and duplicate in the LWC.
                     context.log('SignalR push skipped: outbound bot activity', dto.id);
                 } else if (!process.env.AzureSignalRConnectionString) {
                     context.warn('SignalR push skipped: AzureSignalRConnectionString missing');
@@ -86,9 +55,6 @@ app.http('teamsBotRelay', {
             const accessToken = await getSalesforceAccessToken();
             const salesforceResponse = await forward(body, accessToken, botFrameworkAuthHeader);
 
-            // Case-less MessagingSession chats (see TeamsBotMessagingResource.handleBotInstalled):
-            // Salesforce is the one that knows which record this conversationId belongs to, so it
-            // signals readiness back in its response body rather than this relay guessing at it.
             try {
                 const parsed = salesforceResponse.body ? JSON.parse(salesforceResponse.body) : null;
                 if (parsed && parsed.signalRGroup && process.env.AzureSignalRConnectionString) {
@@ -102,7 +68,6 @@ app.http('teamsBotRelay', {
                     );
                 }
             } catch (e) {
-                // Not JSON, or no signal present - the normal case for every other activity type.
             }
 
             return {

@@ -1,8 +1,3 @@
-/**
- * Posts chat activities via Bot Framework Connector API.
- * Agent messages use Teams channelData.onBehalfOf so the bubble shows
- * "{agent} via {bot}" instead of only the bot name + a "Name: …" body prefix.
- */
 const https = require('https');
 
 let cachedToken = null;
@@ -40,10 +35,6 @@ async function getBotAccessToken() {
 
     const clientId = process.env.MICROSOFT_APP_ID;
     const clientSecret = process.env.MICROSOFT_APP_PASSWORD;
-    // The shared login.microsoftonline.com/botframework.com authority only resolves
-    // multi-tenant app registrations. A single-tenant bot app (the common case, especially
-    // when reusing the same registration as the Graph app) must request its token from its
-    // own tenant instead - confirmed live via AADSTS700016 ("app not found in the directory").
     const tenantId = process.env.MICROSOFT_APP_TENANT_ID || process.env.GRAPH_TENANT_ID;
     if (!clientId || !clientSecret || !tenantId) {
         throw new Error('MICROSOFT_APP_ID, MICROSOFT_APP_PASSWORD, and MICROSOFT_APP_TENANT_ID (or GRAPH_TENANT_ID) must be set');
@@ -110,16 +101,6 @@ async function sendText(serviceUrl, conversationId, text) {
     return postActivity(serviceUrl, conversationId, { type: 'message', text: String(text) });
 }
 
-/**
- * Posts an agent message into Teams as a normal bot text message (not an Adaptive Card).
- * Name is a bold markdown line so SMEs still see who sent it under "Case Swarm".
- * onBehalfOf is best-effort when Entra object id is present ("Name via Case Swarm").
- *
- * @param {string} serviceUrl
- * @param {string} conversationId
- * @param {string} text plain message body (no name prefix)
- * @param {{ senderName?: string, senderAadObjectId?: string }} [attribution]
- */
 async function sendAgentMessage(serviceUrl, conversationId, text, attribution = {}) {
     if (!text || !String(text).trim()) {
         throw new Error('Message text is required');
@@ -130,7 +111,6 @@ async function sendAgentMessage(serviceUrl, conversationId, text, attribution = 
         .trim()
         .replace(/^\{|\}$/g, '');
 
-    // Escape markdown emphasis chars in the display name only.
     const safeName = senderName.replace(/([\\*_`])/g, '\\$1');
     const activity = {
         type: 'message',

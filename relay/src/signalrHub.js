@@ -1,14 +1,9 @@
-/**
- * Shared Azure SignalR bindings + message DTO helpers for Option D push.
- * Hub name must match negotiate / joinChat / message broadcasts.
- */
 const { input, output } = require('@azure/functions');
 
 const HUB_NAME = 'swarmChat';
 const CONNECTION_STRING_SETTING = 'AzureSignalRConnectionString';
 const NEW_MESSAGE_TARGET = 'newMessage';
 
-/** SignalR connection-info input for negotiate (userId from request header after HMAC auth). */
 const signalRConnectionInfo = input.generic({
     type: 'signalRConnectionInfo',
     name: 'connectionInfo',
@@ -17,7 +12,6 @@ const signalRConnectionInfo = input.generic({
     userId: '{headers.x-signalr-userid}'
 });
 
-/** SignalR messages / group actions output. */
 const signalROutput = output.generic({
     type: 'signalR',
     name: 'signalRMessages',
@@ -25,11 +19,6 @@ const signalROutput = output.generic({
     connectionStringSetting: CONNECTION_STRING_SETTING
 });
 
-/**
- * Map a Bot Framework activity to the same DTO shape as Graph chatHistory.
- * @param {object} activity
- * @returns {object|null}
- */
 function mapActivityToMessageDto(activity) {
     if (!activity || activity.type !== 'message') {
         return null;
@@ -56,11 +45,6 @@ function mapActivityToMessageDto(activity) {
     };
 }
 
-/**
- * Teams often sends plain text in activity.text; sometimes only HTML in attachments.
- * @param {object} activity
- * @returns {string}
- */
 function extractActivityText(activity) {
     const direct = (activity.text || '').trim();
     if (direct) {
@@ -94,11 +78,6 @@ function stripHtml(html) {
         .replace(/&quot;/gi, '"');
 }
 
-/**
- * Build a SignalR send-to-group payload for newMessage.
- * @param {string} chatId
- * @param {object} dto
- */
 function newMessageToGroup(chatId, dto) {
     return {
         target: NEW_MESSAGE_TARGET,
@@ -107,11 +86,6 @@ function newMessageToGroup(chatId, dto) {
     };
 }
 
-/**
- * Build a SignalR AddToGroup action for a user.
- * @param {string} userId
- * @param {string} chatId
- */
 function addUserToGroup(userId, chatId) {
     return {
         userId,

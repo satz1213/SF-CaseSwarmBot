@@ -1,7 +1,3 @@
-/**
- * Add the authenticated Salesforce user to the SignalR group for a Teams chatId.
- * Called by the LWC after HubConnection.start().
- */
 const { app } = require('@azure/functions');
 const { validateBridgeToken, corsHeaders } = require('../bridgeAuth');
 const { signalROutput, addUserToGroup } = require('../signalrHub');

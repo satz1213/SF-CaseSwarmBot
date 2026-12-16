@@ -1,8 +1,3 @@
-/**
- * SignalR negotiate: returns Azure SignalR URL + access token for the LWC client.
- * Route must end in /negotiate (SignalR JS client / Azure Functions convention).
- * Auth: existing chat-bridge HMAC; userId header must match token payload.
- */
 const { app } = require('@azure/functions');
 const { validateBridgeToken, corsHeaders } = require('../bridgeAuth');
 const { signalRConnectionInfo } = require('../signalrHub');

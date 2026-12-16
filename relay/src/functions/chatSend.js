@@ -1,7 +1,3 @@
-/**
- * Stateless chat send proxy: LWC → Azure → Bot Framework Connector.
- * After a successful Bot post, echoes the Outbound DTO to SignalR (Option D).
- */
 const { app } = require('@azure/functions');
 const { validateBridgeToken, corsHeaders } = require('../bridgeAuth');
 const { sendAgentMessage } = require('../botSend');
@@ -45,8 +41,6 @@ app.http('chatSend', {
         }
 
         try {
-            // Body is plain text; Teams shows "{senderName} via Case Swarm" via onBehalfOf.
-            // senderAadObjectId (User.Azure_AD_Object_Id__c) builds MRI — no Graph lookup.
             const activityId = await sendAgentMessage(serviceUrl, chatId, body, {
                 senderName,
                 senderAadObjectId

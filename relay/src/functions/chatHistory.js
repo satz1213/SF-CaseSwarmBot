@@ -1,7 +1,3 @@
-/**
- * Stateless chat history proxy: LWC → Azure → Microsoft Graph.
- * Does not persist messages; Teams is the source of truth.
- */
 const { app } = require('@azure/functions');
 const { validateBridgeToken, corsHeaders } = require('../bridgeAuth');
 const { listChatMessages } = require('../graphChat');
@@ -32,8 +28,6 @@ app.http('chatHistory', {
             return { status: 200, headers, body: JSON.stringify({ messages }) };
         } catch (err) {
             context.error('chatHistory failed:', err);
-            // Surface Graph's own throttling distinctly so the LWC can back off instead of
-            // retrying immediately into the same 10-requests/10s wall.
             if (err.statusCode === 429) {
                 return { status: 429, headers, body: JSON.stringify({ error: 'Rate limited by Graph' }) };
             }

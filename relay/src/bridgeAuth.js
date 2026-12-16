@@ -1,8 +1,3 @@
-/**
- * HMAC session tokens minted by Salesforce getChatBridgeSession.
- * Payload format: chatId|userId|expEpochSeconds
- * Header/query: base64url(payload) + '.' + base64url(hmacSha256)
- */
 const crypto = require('crypto');
 
 function base64UrlEncode(buf) {

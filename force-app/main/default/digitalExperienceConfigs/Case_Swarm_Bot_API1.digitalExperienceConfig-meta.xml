@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<DigitalExperienceConfig xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Case Swarm Bot API</label>
+    <site>
+        <urlPathPrefix>caseswarmbotapi</urlPathPrefix>
+    </site>
+    <space>site/Case_Swarm_Bot_API1</space>
+</DigitalExperienceConfig>
